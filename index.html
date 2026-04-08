@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>闪电传 - P2P文件传输</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #fff;
+      padding: 40px 20px;
+    }
+    .container { max-width: 500px; margin: 0 auto; }
+    
+    .header { text-align: center; margin-bottom: 30px; }
+    .header h1 {
+      font-size: 36px;
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header p { color: #8892b0; margin-top: 8px; font-size: 14px; }
+    
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 25px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      cursor: pointer;
+      font-size: 15px;
+      transition: all 0.3s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+    }
+    
+    .section { display: none; }
+    .section.active { display: block; }
+    
+    .drop-zone {
+      border: 2px dashed rgba(0,212,255,0.5);
+      border-radius: 15px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 20px;
+    }
+    .drop-zone:hover { border-color: #00d4ff; background: rgba(0,212,255,0.05); }
+    .drop-zone i { font-size: 40px; color: #00d4ff; margin-bottom: 10px; }
+    .drop-zone h3 { margin-bottom: 8px; font-size: 16px; }
+    .drop-zone p { color: #8892b0; font-size: 13px; }
+    
+    .file-info {
+      background: rgba(0,212,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .file-info .filename { color: #00d4ff; font-weight: 500; word-break: break-all; }
+    .file-info p { margin: 5px 0; font-size: 14px; }
+    
+    .code-input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 10px;
+      border: 2px solid rgba(0,212,255,0.3);
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 32px;
+      text-align: center;
+      letter-spacing: 10px;
+      margin-bottom: 15px;
+    }
+    .code-input:focus { outline: none; border-color: #00d4ff; }
+    
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s;
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+      color: #fff;
+      font-weight: 500;
+    }
+    .btn:hover { transform: scale(1.02); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .code-display {
+      background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(123,44,191,0.2));
+      border: 2px solid rgba(0,212,255,0.3);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin: 15px 0;
+    }
+    .code-display h4 { color: #8892b0; font-size: 13px; margin-bottom: 10px; }
+    .code-display .code { font-size: 42px; font-weight: 700; color: #00d4ff; letter-spacing: 8px; }
+    .code-display p { color: #8892b0; font-size: 13px; margin-top: 8px; }
+    
+    .progress-bar {
+      height: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 15px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      width: 0%;
+      transition: width 0.3s;
+    }
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #8892b0;
+    }
+    
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 15px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .status.success { background: rgba(16,185,129,0.2); color: #10b981; }
+    .status.error { background: rgba(239,68,68,0.2); color: #ef4444; }
+    .status.info { background: rgba(0,212,255,0.2); color: #00d4ff; }
+    
+    .hidden { display: none !important; }
+    
+    .tips {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      font-size: 13px;
+      color: #8892b0;
+      line-height: 1.6;
+    }
+    .tips i { color: #00d4ff; margin-right: 5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚡ 闪电传</h1>
+      <p>输入相同数字码，即可互传文件</p>
+    </div>
+    
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('send')">📤 发送</button>
+        <button class="tab" onclick="switchTab('receive')">📥 接收</button>
+      </div>
+      
+      <!-- 发送 -->
+      <div id="sendSection" class="section active">
+        <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <h3>点击或拖拽文件</h3>
+          <p>支持任意格式，无大小限制</p>
+        </div>
+        <input type="file" id="fileInput" class="hidden" onchange="handleFile(event)">
+        
+        <div id="fileInfo" class="file-info hidden">
+          <p class="filename" id="fileName"></p>
+          <p id="fileSize"></p>
+        </div>
+        
+        <div id="codeBox" class="hidden">
+          <p style="color:#8892b0;font-size:13px;margin-bottom:10px">告诉接收方输入这个数字码：</p>
+          <div class="code-display">
+            <div class="code" id="codeValue">0000</div>
+          </div>
+        </div>
+        
+        <input type="text" id="sendCode" class="code-input hidden" placeholder="输入4位数字" maxlength="4">
+        
+        <button id="actionBtn" class="btn" onclick="startSend()">选择文件并生成数字码</button>
+        
+        <div id="sendProgress" class="hidden">
+          <div class="progress-bar"><div class="progress-fill" id="sendBar"></div></div>
+          <div class="progress-text"><span id="sendPercent">0%</span><span>传输中...</span></div>
+        </div>
+        
+        <div id="sendStatus" class="status hidden"></div>
+      </div>
+      
+      <!-- 接收 -->
+      <div id="receiveSection" class="section">
+        <p style="color:#8892b0;font-size:13px;margin-bottom:10px">输入发送方告诉你的数字码：</p>
+        <input type="text" id="receiveCode" class="code-input" placeholder="0000" maxlength="4">
+        <button class="btn" onclick="startReceive()">开始接收</button>
+        
+        <div id="receiveInfo" class="file-info hidden">
+          <p>准备接收: <span class="filename" id="recvFileName"></span></p>
+          <p id="recvFileSize"></p>
+        </div>
+        
+        <div id="receiveProgress" class="hidden">
+          <div class="progress-bar"><div class="progress-fill" id="recvBar"></div></div>
+          <div class="progress-text"><span id="recvPercent">0%</span><span id="recvSize">0 MB / 0 MB</span></div>
+        </div>
+        
+        <div id="receiveStatus" class="status hidden"></div>
+        <div id="downloadBox" style="margin-top:15px"></div>
+      </div>
+    </div>
+    
+    <div class="tips">
+      <i class="fas fa-lightbulb"></i>
+      使用说明：发送方选择文件后会生成一个4位数字码，告诉接收方输入相同的数字码，双方即可建立连接传输文件。
+    </div>
+  </div>
+
+  <script>
+    // 使用公共信令服务器（基于 WebSocket 的免费服务）
+    const SIGNAL_SERVER = 'wss://relay.metered.ca:443';
+    
+    const config = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+    
+    let ws = null, pc = null, channel = null, file = null;
+    let buffers = [], received = 0, totalSize = 0, fileName = '', fileType = '';
+    let myCode = '', isSender = false;
+    const CHUNK = 32768; // 32KB
+    
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(tab + 'Section').classList.add('active');
+    }
+    
+    function formatSize(b) {
+      if (!b) return '0 B';
+      const u = ['B','KB','MB','GB'];
+      const i = Math.floor(Math.log(b)/Math.log(1024));
+      return (b/Math.pow(1024,i)).toFixed(2)+' '+u[i];
+    }
+    
+    function show(id, msg, type) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = 'status ' + type;
+      el.classList.remove('hidden');
+    }
+    
+    function generateCode() {
+      return Math.floor(1000 + Math.random() * 9000).toString();
+    }
+    
+    // 连接信令服务器
+    function connectSignal() {
+      return new Promise((resolve, reject) => {
+        ws = new WebSocket(SIGNAL_SERVER);
+        ws.onopen = () => resolve();
+        ws.onerror = () => reject(new Error('无法连接到信令服务器'));
+        ws.onmessage = handleSignal;
+      });
+    }
+    
+    function handleSignal(e) {
+      const data = JSON.parse(e.data);
+      
+      if (data.type === 'matched') {
+        // 匹配成功，开始建立 P2P 连接
+        if (isSender) {
+          createOffer();
+        }
+      } else if (data.type === 'offer') {
+        handleOffer(data.offer);
+      } else if (data.type === 'answer') {
+        handleAnswer(data.answer);
+      } else if (data.type === 'ice') {
+        if (pc) pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    }
+    
+    function sendSignal(data) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({...data, code: myCode}));
+      }
+    }
+    
+    // 发送方
+    function handleFile(e) {
+      file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSize').textContent = formatSize(file.size);
+      document.getElementById('fileInfo').classList.remove('hidden');
+      
+      myCode = generateCode();
+      document.getElementById('codeValue').textContent = myCode;
+      document.getElementById('codeBox').classList.remove('hidden');
+      document.getElementById('actionBtn').textContent = '等待接收方输入相同数字码...';
+      document.getElementById('actionBtn').disabled = true;
+      
+      connectAndJoin();
+    }
+    
+    async function connectAndJoin() {
+      try {
+        await connectSignal();
+        isSender = true;
+        sendSignal({type: 'join', code: myCode});
+        show('sendStatus', '已生成数字码 ' + myCode + '，告诉接收方输入相同数字', 'info');
+      } catch(e) {
+        show('sendStatus', '连接失败，请重试', 'error');
+      }
+    }
+    
+    async function createOffer() {
+      pc = new RTCPeerConnection(config);
+      channel = pc.createDataChannel('file');
+      setupChannel(channel, true);
+      
+      pc.onicecandidate = e => {
+        if (e.candidate) {
+          sendSignal({type: 'ice', candidate: e.candidate});
+        }
+      };
+      
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal({type: 'offer', offer: offer});
+    }
+    
+    // 接收方
+    async function startReceive() {
+      const code = document.getElementById('receiveCode').value;
+      if (code.length !== 4 || !/^\d{4}$/.test(code)) {
+        show('receiveStatus', '请输入4位数字码', 'error');
+        return;
+      }
+      
+      myCode = code;
+      isSender = false;
+      
+      try {
+        await connectSignal();
+        sendSignal({type: 'join', code: myCode});
+        show('receiveStatus', '正在连接...', 'info');
+      } catch(e) {
+        show('receiveStatus', '连接失败', 'error');
+      }
+    }
+    
+    async function handleOffer(offer) {
+      pc = new RTCPeerConnection(config);
+      
+      pc.ondatachannel = e => {
+        channel = e.channel;
+        setupChannel(channel, false);
+      };
+      
+      pc.onicecandidate = e => {
+        if (e.candidate) {
+          sendSignal({type: 'ice', candidate: e.candidate});
+        }
+      };
+      
+      await pc.setRemoteDescription(offer);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal({type: 'answer', answer: answer});
+    }
+    
+    async function handleAnswer(answer) {
+      await pc.setRemoteDescription(answer);
+    }
+    
+    // 数据传输
+    function setupChannel(ch, sending) {
+      ch.onopen = () => {
+        if (sending) {
+          sendFile();
+        }
+      };
+      
+      ch.onmessage = e => {
+        if (sending) return;
+        
+        if (e.data instanceof ArrayBuffer) {
+          buffers.push(e.data);
+          received += e.data.byteLength;
+          const pct = (received/totalSize*100).toFixed(1);
+          document.getElementById('recvBar').style.width = pct+'%';
+          document.getElementById('recvPercent').textContent = pct+'%';
+          document.getElementById('recvSize').textContent = formatSize(received)+' / '+formatSize(totalSize);
+          
+          if (received >= totalSize) {
+            const blob = new Blob(buffers, {type: fileType});
+            const url = URL.createObjectURL(blob);
+            document.getElementById('downloadBox').innerHTML = 
+              `<a href="${url}" download="${fileName}" class="btn" style="display:block;text-decoration:none;text-align:center">下载 ${fileName}</a>`;
+            show('receiveStatus', '接收完成！', 'success');
+          }
+        } else {
+          const meta = JSON.parse(e.data);
+          totalSize = meta.size;
+          fileName = meta.name;
+          fileType = meta.type;
+          document.getElementById('recvFileName').textContent = fileName;
+          document.getElementById('recvFileSize').textContent = formatSize(totalSize);
+          document.getElementById('receiveInfo').classList.remove('hidden');
+          document.getElementById('receiveProgress').classList.remove('hidden');
+        }
+      };
+    }
+    
+    async function sendFile() {
+      channel.send(JSON.stringify({name: file.name, size: file.size, type: file.type}));
+      document.getElementById('sendProgress').classList.remove('hidden');
+      document.getElementById('actionBtn').classList.add('hidden');
+      
+      const buf = await file.arrayBuffer();
+      let sent = 0;
+      
+      while (sent < buf.byteLength) {
+        const chunk = buf.slice(sent, sent + CHUNK);
+        channel.send(chunk);
+        sent += chunk.byteLength;
+        
+        const pct = (sent/buf.byteLength*100).toFixed(1);
+        document.getElementById('sendBar').style.width = pct+'%';
+        document.getElementById('sendPercent').textContent = pct+'%';
+        
+        await new Promise(r => setTimeout(r, 1));
+      }
+      
+      show('sendStatus', '发送完成！', 'success');
+    }
+    
+    async function startSend() {
+      document.getElementById('fileInput').click();
+    }
+    
+    // 拖拽
+    const dz = document.querySelector('.drop-zone');
+    dz.ondragover = e => { e.preventDefault(); dz.style.borderColor = '#00d4ff'; };
+    dz.ondragleave = () => dz.style.borderColor = 'rgba(0,212,255,0.5)';
+    dz.ondrop = e => {
+      e.preventDefault();
+      dz.style.borderColor = 'rgba(0,212,255,0.5)';
+      if (e.dataTransfer.files[0]) {
+        file = e.dataTransfer.files[0];
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('fileSize').textContent = formatSize(file.size);
+        document.getElementById('fileInfo').classList.remove('hidden');
+        handleFile({target: {files: [file]}});
+      }
+    };
+  </script>
+</body>
+</html>
